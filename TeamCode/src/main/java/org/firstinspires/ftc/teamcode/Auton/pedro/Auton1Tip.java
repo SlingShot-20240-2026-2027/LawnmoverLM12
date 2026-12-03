@@ -9,6 +9,7 @@ import com.pedropathing.paths.Path;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -21,9 +22,14 @@ import org.firstinspires.ftc.teamcode.Auton.Ivy.Transfer;
 import org.firstinspires.ftc.teamcode.Auton.Ivy.Shooter;
 import org.firstinspires.ftc.teamcode.Auton.Ivy.Gate;
 import org.firstinspires.ftc.teamcode.Auton.Ivy.Ramp;
+import org.firstinspires.ftc.teamcode.Auton.RobotConstants;
 
 @Autonomous(name = "Auton1Tip", group = "Autonomous")
 public class Auton1Tip extends LinearOpMode {
+
+    public static double AUTO_SHOT_VELOCITY = 1350;
+    public static long SPINUP_TIMEOUT_MS = 3000;
+    public static long READY_TIMEOUT_MS = 1000;
 
     private Follower follower;
     private Intake intake;
@@ -47,24 +53,27 @@ public class Auton1Tip extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 parallel(
-                        ramp.up(),
-//                        shooter.on(),
+                        shooter.on(),
                         intake.in(),
                         transfer.transfer(),
-                        gate.cl()
+                        gate.cl(),
+                        hood.up()
                 ),
-//                waitMs(2000),
-//                gate.op(),
-//                waitMs(1000),
-//                gate.cl(),
-                follow(follower, move1())
-//                follow(follower, intake1()),
-//                follow(follower, park()),
-//                parallel(
-//                        transfer.idle(),
-////                        shooter.idle(),
-//                        intake.idle()
-//                )
+                waitMs(5000),
+                gate.op(),
+                waitMs(5000),
+                gate.cl(),
+                follow(follower, move1()),
+                waitMs(1000),
+                follow(follower, intake1()),
+                waitMs(2000),
+                follow(follower, park()),
+                parallel(
+                        transfer.idle(),
+                        shooter.idle(),
+                        intake.idle(),
+                        hood.down()
+                )
         );
     }
 
@@ -75,9 +84,9 @@ public class Auton1Tip extends LinearOpMode {
         intake = new Intake(hardwareMap);
         transfer = new Transfer(hardwareMap);
         shooter = new Shooter(hardwareMap);
-//        hood = new Hood(hardwareMap);
         gate = new Gate(hardwareMap);
         ramp = new Ramp(hardwareMap);
+        hood = new Hood(hardwareMap);
         follower.setPose(start);
         follower.update();
 
@@ -87,8 +96,9 @@ public class Auton1Tip extends LinearOpMode {
 
         while (opModeIsActive()) {
             follower.update();
-            intake.update();
             Scheduler.execute();
+
+            shooter.addTelemetry(telemetry);
 
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
@@ -101,6 +111,10 @@ public class Auton1Tip extends LinearOpMode {
 
             telemetry.update();
         }
+    }
+
+    private double shotVelocity() {
+        return RobotConstants.FLYWHEEL_VELOCITY > 0 ? RobotConstants.FLYWHEEL_VELOCITY : AUTO_SHOT_VELOCITY;
     }
 
     public Path move1() {

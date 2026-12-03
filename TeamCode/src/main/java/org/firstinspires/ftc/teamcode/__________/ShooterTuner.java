@@ -1,8 +1,9 @@
-package org.firstinspires.ftc.teamcode.__________;
+package org.firstinspires.ftc.teamcode.__________; // <-- change to match the folder this file is in
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
@@ -18,6 +19,7 @@ import org.firstinspires.ftc.teamcode.Auton.RobotConstants;
 
 import java.util.Locale;
 
+@Disabled
 @Config
 @TeleOp(name = "ShooterTuner", group = "TeleOp")
 public class ShooterTuner extends LinearOpMode {
@@ -26,9 +28,9 @@ public class ShooterTuner extends LinearOpMode {
     public static double STEP_TEST_DELTA = 300;
     public static long STEP_TEST_PERIOD_MS = 1500;
     public static double SHOT_DROP_TPS = 40;
-    public static double MAX_VELOCITY = 2800;
-    public static double DEFAULT_VELOCITY = 1350;
-    public static double MIN_TUNE_VELOCITY = 200;
+    public static double MAX_VELOCITY = 1500;
+    public static double DEFAULT_VELOCITY = 855;
+    public static double MIN_TUNE_VELOCITY = 150;
 
     private enum Param {P, D, F, VELOCITY, HOOD}
 
@@ -55,6 +57,7 @@ public class ShooterTuner extends LinearOpMode {
 
     private double appliedP = Double.NaN, appliedI = Double.NaN, appliedD = Double.NaN, appliedF = Double.NaN;
     private double appliedVelocity = Double.NaN;
+    private double appliedHood = Double.NaN;
 
     private boolean inDip = false;
     private double dipMin = 0;
@@ -85,7 +88,6 @@ public class ShooterTuner extends LinearOpMode {
         startHood = RobotConstants.HOOD_UP;
 
         gate.setState(Gate.State.CLOSED);
-        hood.setPosition(RobotConstants.HOOD_UP);
 
         dash.addLine("ShooterTuner ready. Intake, transfer and flywheel start at PLAY.");
         dash.addLine("Keep hands clear of the intake.");
@@ -97,13 +99,19 @@ public class ShooterTuner extends LinearOpMode {
         stepTimer.reset();
 
         while (opModeIsActive()) {
-            g1Prev.copy(g1);
-            g1.copy(gamepad1);
+            // Catching Exception works on both old SDKs (copy throws RobotCoreException)
+            // and new SDKs (copy throws nothing).
+            try {
+                g1Prev.copy(g1);
+                g1.copy(gamepad1);
+            } catch (Exception ignored) {
+            }
 
             buttons();
             applyGains();
             applyVelocity();
-            hood.setPosition(RobotConstants.HOOD_UP);
+            applyHood();
+
             applyFeed();
             measureShots();
             readyRumble();
@@ -179,7 +187,8 @@ public class ShooterTuner extends LinearOpMode {
                 RobotConstants.FLYWHEEL_F = round(Math.max(0, RobotConstants.FLYWHEEL_F + delta));
                 break;
             case VELOCITY:
-                RobotConstants.FLYWHEEL_VELOCITY = round(Math.max(MIN_TUNE_VELOCITY, Math.min(MAX_VELOCITY, RobotConstants.FLYWHEEL_VELOCITY + delta)));
+                RobotConstants.FLYWHEEL_VELOCITY = round(Math.max(MIN_TUNE_VELOCITY,
+                        Math.min(MAX_VELOCITY, RobotConstants.FLYWHEEL_VELOCITY + delta)));
                 break;
             case HOOD:
                 RobotConstants.HOOD_UP = round(Math.max(0, Math.min(1, RobotConstants.HOOD_UP + delta)));
@@ -218,15 +227,28 @@ public class ShooterTuner extends LinearOpMode {
     private void applyVelocity() {
         double velocity = commandedVelocity();
         if (velocity != appliedVelocity) {
-            boolean wasOff = !shooter.isOn();
-            shooter.spin(velocity);
-            if (wasOff && velocity > 0) {
-                appliedP = RobotConstants.FLYWHEEL_P;
-                appliedI = RobotConstants.FLYWHEEL_I;
-                appliedD = RobotConstants.FLYWHEEL_D;
-                appliedF = RobotConstants.FLYWHEEL_F;
+            if (velocity <= 0) {
+                shooter.stop();
+            } else {
+                boolean wasOff = !shooter.isOn();
+                shooter.spin(velocity);
+                if (wasOff) {
+                    // Make sure the current gains are on the motor after it starts.
+                    shooter.refreshPIDF();
+                    appliedP = RobotConstants.FLYWHEEL_P;
+                    appliedI = RobotConstants.FLYWHEEL_I;
+                    appliedD = RobotConstants.FLYWHEEL_D;
+                    appliedF = RobotConstants.FLYWHEEL_F;
+                }
             }
             appliedVelocity = velocity;
+        }
+    }
+
+    private void applyHood() {
+        if (RobotConstants.HOOD_UP != appliedHood) {
+            hood.setPosition(RobotConstants.HOOD_UP); // rename if your Hood class uses a different method
+            appliedHood = RobotConstants.HOOD_UP;
         }
     }
 
@@ -249,16 +271,16 @@ public class ShooterTuner extends LinearOpMode {
             return;
         }
         double target = shooter.getTargetVelocity();
-        double average = (shooter.getVelocity1() + shooter.getVelocity2()) / 2.0;
+        double v2 = shooter.getVelocity2(); // only flywheel 2 is being tuned
         if (!inDip) {
-            if (gate.getState() == Gate.State.OPEN && average < target - SHOT_DROP_TPS) {
+            if (gate.getState() == Gate.State.OPEN && v2 < target - SHOT_DROP_TPS) {
                 inDip = true;
-                dipMin = average;
+                dipMin = v2;
                 shotTimer.reset();
             }
         } else {
-            dipMin = Math.min(dipMin, average);
-            if (Math.abs(average - target) <= RobotConstants.FLYWHEEL_READY_TOLERANCE) {
+            dipMin = Math.min(dipMin, v2);
+            if (Math.abs(v2 - target) <= RobotConstants.FLYWHEEL_READY_TOLERANCE) {
                 inDip = false;
                 shots++;
                 lastDrop = target - dipMin;
@@ -269,8 +291,14 @@ public class ShooterTuner extends LinearOpMode {
         }
     }
 
+    // "Ready" based on flywheel 2 only, since that's the one being tuned.
+    private boolean flywheel2Ready() {
+        return shooter.isOn()
+                && Math.abs(shooter.getTargetVelocity() - shooter.getVelocity2()) <= RobotConstants.FLYWHEEL_READY_TOLERANCE;
+    }
+
     private void readyRumble() {
-        boolean ready = shooter.isReady();
+        boolean ready = flywheel2Ready();
         if (ready && !wasReady && !stepTest) {
             gamepad1.rumbleBlips(2);
         }
@@ -281,13 +309,10 @@ public class ShooterTuner extends LinearOpMode {
         double v1 = shooter.getVelocity1();
         double v2 = shooter.getVelocity2();
         double target = shooter.getTargetVelocity();
-        double average = (v1 + v2) / 2.0;
-
         dash.addData("target", target);
-        dash.addData("velocity1", v1);
         dash.addData("velocity2", v2);
-        dash.addData("average", average);
-        dash.addData("error", target - average);
+        dash.addData("error2", target - v2);
+        dash.addData("velocity1 (not tuned)", v1);
 
         dash.addLine();
         dash.addData(">> Editing", "%s   (step %s)", selected, fmt(step()));
@@ -299,7 +324,7 @@ public class ShooterTuner extends LinearOpMode {
         dash.addData("   I (Dashboard only)", fmt(RobotConstants.FLYWHEEL_I));
 
         dash.addLine();
-        dash.addData("Flywheel", !flywheelOn ? "OFF" : (stepTest ? "STEP TEST" : (shooter.isReady() ? "READY" : "spinning up")));
+        dash.addData("Flywheel", !flywheelOn ? "OFF" : (stepTest ? "STEP TEST" : (flywheel2Ready() ? "READY" : "spinning up")));
         dash.addData("Flywheel 1 / 2", "%.0f / %.0f  (target %.0f)", v1, v2, target);
         dash.addData("Gate", gate.getState());
         dash.addData("Feed", g1.left_trigger > TRIGGER_THRESHOLD ? "REVERSE (unjam)" : "intake + transfer ON");

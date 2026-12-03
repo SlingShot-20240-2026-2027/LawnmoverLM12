@@ -9,6 +9,7 @@ import static org.firstinspires.ftc.teamcode.globals.RobotConstants.SHOOTER_VELO
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.globals.RobotHardware;
 
@@ -22,12 +23,17 @@ public class Shooter implements Subsystem {
 
     private State state = State.IDLE;
 
+    double currentVoltage;
+
+    double nominalVoltage = 13.5;
 
 
     public Shooter(RobotHardware robotHardware) {
         this.shooter1 = robotHardware.f1;
         this.shooter2 = robotHardware.f2;
     }
+
+
 
     @Override
     public void init() {
@@ -38,11 +44,16 @@ public class Shooter implements Subsystem {
             motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
+
         }
+
+
     }
 
     @Override
     public void update() {
+
+
         switch (state) {
             case ON:
                 shooter1.setVelocity(SHOOTER_VELOCITY);

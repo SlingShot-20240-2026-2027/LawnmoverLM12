@@ -41,7 +41,7 @@ public class RobotHardware {
         f1 = hardwareMap.get(DcMotorEx.class,"flywheel1");
         f2 = hardwareMap.get(DcMotorEx.class,"flywheel2");
         f1.setDirection(DcMotorEx.Direction.REVERSE);
-        f2.setDirection(DcMotorEx.Direction.REVERSE);
+        f2.setDirection(DcMotorEx.Direction.FORWARD);
 
         fl = hardwareMap.get(DcMotorEx.class, "fl");
         fr = hardwareMap.get(DcMotorEx.class, "fr");
@@ -50,8 +50,6 @@ public class RobotHardware {
 
         fr.setDirection(DcMotorSimple.Direction.REVERSE);
         br.setDirection(DcMotorSimple.Direction.REVERSE);
-
-
 
     }
 
