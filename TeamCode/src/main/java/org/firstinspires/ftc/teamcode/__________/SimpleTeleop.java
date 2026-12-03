@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.__________;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -10,6 +11,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Auton.RobotConstants;
 
+@Disabled
 @TeleOp(name = "SimpleTeleOp")
 public class SimpleTeleop extends OpMode {
 
