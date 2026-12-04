@@ -10,6 +10,7 @@ public class Transfer implements Subsystem {
 
     public enum State { IN, OUT, IDLE }
 
+
     private final DcMotor transfer;
     private State state = State.IDLE;
 

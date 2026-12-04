@@ -25,6 +25,7 @@ public class Intake implements Subsystem {
         }
     }
 
+
     public void in()   { state = State.IN; }
     public void out()  { state = State.OUT; }
     public void idle() { state = State.IDLE; }

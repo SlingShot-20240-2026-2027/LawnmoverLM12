@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.__________;
 
-import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -21,7 +20,7 @@ import com.qualcomm.robotcore.util.Range;
  */
 @Disabled
 @TeleOp(name = "Servo Tuner", group = "Tuning")
-public class ServoTuner extends LinearOpMode {
+public class ServoTuner_Turret extends LinearOpMode {
 
     // ---- Hardware config names ----
     private static final String SERVO_1_NAME = "1";

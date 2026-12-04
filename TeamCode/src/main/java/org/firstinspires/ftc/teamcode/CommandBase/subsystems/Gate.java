@@ -30,6 +30,7 @@ public class Gate implements Subsystem {
         }
     }
 
+
     public void open()  { state = State.OPEN; }
     public void close() { state = State.CLOSE; }
 
